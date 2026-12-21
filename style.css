@@ -238,7 +238,7 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 .benvenuti h2 { font-size: clamp(2.2rem, 5vw, 3.8rem); margin: 0 auto 4.5rem; width: fit-content; }
 .benvenuti h2.scritta { width: clamp(26rem, 58vw, 54rem); rotate: -2deg; }
 .benvenuti h2::after { left: 50%; translate: -50% 0; }
-.burocratico { font-size: 1.2rem; line-height: 1.8; max-width: 38ch; margin: 0 auto; }
+.burocratico { font-size: clamp(1.3rem, .9rem + 1vw, 1.75rem); line-height: 1.7; max-width: 38ch; margin: 0 auto; }
 .burocratico p { margin: 0 0 1.6rem; }
 .dissolvenza { margin-top: 3rem !important; }
 
@@ -1002,6 +1002,7 @@ html:not(.js) .sala:target, .sala.aperta { display: block; }
 
   .moto .soglia { height: 250svh; }
   .benvenuti { padding: 12svh var(--gutter) 12svh; }
+  .burocratico { font-size: 1.15rem; }
   .benvenuti h2.scritta { width: 88vw; margin-bottom: 2.5rem; }
   .dissolvenza { margin-top: 2rem !important; }
   .bianco { padding: 22svh var(--gutter) 6svh; }
