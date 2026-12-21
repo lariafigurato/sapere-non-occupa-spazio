@@ -755,6 +755,17 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 #t-sala-3 img { --k: 1.15; }
 .apertura[data-visitata] .stato-visita { visibility: visible; }
 
+.atrio.chiama .icona-scritta { animation: chiama .7s ease-out both; }
+.atrio.chiama .a2 .icona-scritta { animation-delay: .12s; }
+.atrio.chiama .a3 .icona-scritta { animation-delay: .24s; }
+@keyframes chiama {
+  0%, 100% { opacity: .88; translate: 0 0; rotate: 0deg; }
+  30% { opacity: 1; translate: 0 -6px; rotate: -1.2deg; }
+  60% { opacity: 1; translate: 0 2px; rotate: .8deg; }
+}
+@keyframes chiama-fermo { 0%, 100% { opacity: .88; } 35% { opacity: 1; filter: drop-shadow(0 0 10px rgb(255 248 230 / .35)); } }
+@media (prefers-reduced-motion: reduce) { .atrio.chiama .icona-scritta { animation-name: chiama-fermo; } }
+
 @media (max-width: 600px) {
   .aperture { gap: 1.5rem 2.5rem; }
   .apertura { width: 38vw; font-size: 1.1rem; }

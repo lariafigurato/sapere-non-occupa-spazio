@@ -35,6 +35,7 @@
       if (!v.isIntersecting) return;
       const id = v.target.id;
       segna(id);
+      try { sessionStorage.setItem('sapere-entrata', '1'); } catch (e) {}
       if (!visitate.includes(id)) {
         visitate.push(id);
         try { localStorage.setItem(CHIAVE, JSON.stringify(visitate)); } catch (e) {}
@@ -114,6 +115,47 @@
     if (cimaPrima > 4 && cima < -4 && cimaPrima - cima < window.innerHeight && ora > blocco && ora - ultimaRotella < 600
         && html.classList.contains('moto')) passo(0);
     cimaPrima = cima;
+  }, { passive: true });
+
+  const entrata = () => { try { return sessionStorage.getItem('sapere-entrata') === '1'; } catch (e) { return true; } };
+  const fondoAtrio = () => window.scrollY + atrio.getBoundingClientRect().bottom - window.innerHeight;
+  let ultimoChiamo = 0, ultimoGesto = 0, sopraFondo = true;
+  const misuraFondo = () => { sopraFondo = window.scrollY <= fondoAtrio() + 1; };
+  misuraFondo(); window.addEventListener('load', misuraFondo);
+  function chiama() {
+    const ora = performance.now();
+    if (ora - ultimoChiamo < 1200) return;
+    ultimoChiamo = ora;
+    atrio.classList.remove('chiama'); void atrio.offsetWidth; atrio.classList.add('chiama');
+  }
+  function ferma(e) {
+    if (entrata() || document.querySelector('dialog[open]') || !sopraFondo) return false;
+    if (window.scrollY < fondoAtrio() - 2) return false;
+    if (e.cancelable) e.preventDefault();
+    chiama();
+    return true;
+  }
+  window.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || e.deltaY <= 0) return;
+    ultimoGesto = performance.now();
+    ferma(e);
+  }, { passive: false });
+  let ditoY = null;
+  window.addEventListener('touchstart', (e) => { ditoY = e.touches[0].clientY; }, { passive: true });
+  window.addEventListener('touchmove', (e) => {
+    if (ditoY === null) return;
+    const y = e.touches[0].clientY;
+    if (y < ditoY) { ultimoGesto = performance.now(); ferma(e); }
+    ditoY = y;
+  }, { passive: false });
+  window.addEventListener('scroll', () => {
+    const fondo = fondoAtrio();
+    if (!entrata() && sopraFondo && window.scrollY > fondo + 1 && performance.now() - ultimoGesto < 900) {
+      window.scrollTo({ top: fondo, behavior: 'instant' });
+      chiama();
+      return;
+    }
+    sopraFondo = window.scrollY <= fondo + 1;
   }, { passive: true });
 
   function casuale(seme) {
