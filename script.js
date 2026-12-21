@@ -153,7 +153,7 @@
 
   figure.forEach((fig) => {
     const audio = fig.querySelector('audio');
-    const nome = [...fig.querySelectorAll('.voce, .titolo-voce')].map((e) => e.textContent.trim()).join(', ');
+    const nome = [...fig.querySelectorAll('.voce, .titolo-voce')].map((e) => e.textContent.trim() || e.querySelector('img')?.alt || '').join(', ');
 
     const ascolta = document.createElement('button');
     ascolta.type = 'button';
