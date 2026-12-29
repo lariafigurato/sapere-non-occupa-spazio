@@ -735,8 +735,8 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 }
 .apertura .stato-visita::before { width: 58px; height: 20px; top: -11px; }
 .a1 .stato-visita { left: 82%; top: 44%; rotate: 7deg; }
-.a2 .stato-visita { left: 47%; top: 46%; rotate: -7deg; }
-.a3 .stato-visita { left: 64%; top: 46%; rotate: 5deg; }
+.a2 .stato-visita { left: 72%; top: 46%; rotate: -7deg; }
+.a3 .stato-visita { left: 69%; top: 46%; rotate: 5deg; }
 
 .moto .atrio { timeline-scope: --atrio; }
 .moto .aperture:has(.icona-scritta) { position: sticky; top: 0; z-index: 3; height: var(--schermo);
@@ -771,10 +771,10 @@ html:not(.moto) .breccia { display: none; }
 .crepe path.ombra { stroke: rgb(0 0 0 / .28); filter: blur(1.5px); }
 .atrio-arrivo { display: none; }
 .moto .atrio-arrivo { display: block; height: var(--schermo); view-timeline: --atrio block; }
-.moto .atrio .sala-fogli { animation-range: contain 16% contain 100%; }
+.moto .atrio .sala-fogli { animation-range: contain 16% contain 91%; }
 .moto #sala-1 { margin-top: 30svh; }
-.moto #sala-2, .moto #sala-3 { margin-top: 115svh; }
-.moto .atrio-congedo { height: 125svh; }
+.moto #sala-2, .moto #sala-3 { margin-top: 165svh; }
+.moto .atrio-congedo { height: 185svh; }
 .moto .apertura { animation: appare linear both; animation-timeline: --atrio; }
 .moto .a1 { animation-range: entry 0% entry 25%; }
 .moto .a2 { animation-range: entry 30% entry 55%; }
@@ -851,7 +851,7 @@ html:not(.moto) .breccia { display: none; }
 .foglio-btn .pezzo img { width: 100%; height: auto; }
 .foglio-btn:focus-visible .pezzo { outline: 2px solid var(--gesso); outline-offset: 10px; }
 
-.moto .sala-scorrimento { height: calc(100svh + var(--n) * 56svh); view-timeline: --sala block; }
+.moto .sala-scorrimento { height: calc(140svh + var(--n) * 56svh); view-timeline: --sala block; }
 .moto .sala-palco { position: sticky; top: 0; height: var(--schermo); overflow: clip; }
 .moto .sala-fogli {
   flex: 1; height: auto; min-height: 0;
@@ -863,7 +863,14 @@ html:not(.moto) .breccia { display: none; }
 @keyframes binario { to { transform: translateX(calc(-100% + 100vw)); } }
 
 .sala-dopo { padding: 2rem var(--gutter) 6rem; max-width: calc(var(--colonna) + 2 * var(--gutter)); margin: 0 auto; }
+
+.moto .sala-dopo { min-height: 200svh; padding-block: 0; }
+.moto .sala-coda { position: sticky; top: 62svh; padding-top: 1rem; }
+.moto .sala-dopo:has(.trascrizioni[open]) { min-height: 0; padding-bottom: 135svh; }
+.moto .sala-dopo:has(.trascrizioni[open]) .sala-coda { position: static; }
 .trascrizioni summary { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
+.sala-coda summary { font-size: 1.3rem; text-align: center; }
+.sala-coda .trascrizioni[open] summary { margin-bottom: 1.6rem; }
 .trascrizioni ol { padding-left: 1.6rem; font-size: .95rem; }
 .trascrizioni li { margin-bottom: .9rem; }
 .trascrizioni .file { font-size: .75rem; color: var(--testo-tenue); display: block; }
@@ -1053,7 +1060,9 @@ html:not(.moto) .breccia { display: none; }
   .a1:has(.icona-scritta) { width: calc(58 * var(--u)); left: 0; top: calc(50svh - 76 * var(--u)); }
   .a2:has(.icona-scritta) { width: calc(62 * var(--u)); right: 1%; top: calc(50svh - 29 * var(--u)); }
   .a3:has(.icona-scritta) { width: calc(76 * var(--u)); left: 2%; top: calc(50svh + 25 * var(--u)); }
-  .moto .sala-scorrimento { height: calc(100svh + var(--n) * 42svh); }
+  .a2 .stato-visita { left: -42%; top: 46%; rotate: -7deg; }
+  .a3 .stato-visita { left: 74%; }
+  .moto .sala-scorrimento { height: calc(140svh + var(--n) * 42svh); }
   .sala-testa h2.scritta img { object-fit: contain; object-position: left center; }
   .sala-dopo { padding-bottom: 3rem; }
   .zoom-comandi { justify-content: flex-start; padding-left: 3vw; }

@@ -57,7 +57,7 @@
   const camera = atrio.querySelector('.atrio-camera');
   const sale = [...atrio.querySelectorAll('.sala')];
   const porte = sale.map((s) => atrio.querySelector('.apertura[data-sala="' + s.id + '"]'));
-  const passi = () => { const H = window.innerHeight; return { H, Z: .8 * H, O: .55 * H, R: .3 * H }; };
+  const passi = () => { const H = window.innerHeight; return { H, Z: .8 * H, O: .55 * H, R: .3 * H, Ou: .9 * H, Zu: 1.3 * H }; };
   const lisce = (x) => x * x * (3 - 2 * x);
   const fra = (x) => Math.min(1, Math.max(0, x));
   let centri = [];
@@ -212,12 +212,12 @@
       nav.classList.remove('rompe');
       return;
     }
-    const { H, Z, O } = passi();
+    const { H, Z, O, Ou, Zu } = passi();
     let t = 0, b = 0, k = -1, entra = true;
     sale.forEach((sala, i) => {
       const r = sala.getBoundingClientRect(), fuori = r.bottom - H;
-      const ti = Math.min(fra((Z - r.top) / Z), fra(1 + fuori / Z));
-      if (ti > 0) { t = ti; k = i; entra = r.top > -O; b = entra ? fra(-r.top / O) : fra(fuori / O); }
+      const ti = Math.min(fra((Z - r.top) / Z), fra(1 + fuori / Zu));
+      if (ti > 0) { t = ti; k = i; entra = r.top > -O; b = entra ? fra(-r.top / O) : fra(fuori / Ou); }
     });
     if (k < 0 || !centri.length) {
       nav.style.setProperty('--s', 1); nav.style.setProperty('--tx', '0px'); nav.style.setProperty('--ty', '0px');
@@ -248,7 +248,20 @@
   misuraPorte(); disegnaBrecce(); aggiorna();
 
   const dentroSala = (sala) => window.scrollY + sala.getBoundingClientRect().top + passi().O + 2;
-  const dopoSala = (sala) => { const { H, Z, R } = passi(); return window.scrollY + sala.getBoundingClientRect().bottom - H + Z + R / 2; };
+  const dopoSala = (sala) => { const { H, Zu, R } = passi(); return window.scrollY + sala.getBoundingClientRect().bottom - H + Zu + R / 2; };
+  let viaggio = 0;
+  const ferma = () => { cancelAnimationFrame(viaggio); viaggio = 0; };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => window.addEventListener(e, ferma, { passive: true }));
+  function scorri(fine, durata) {
+    ferma();
+    const inizio = window.scrollY, t0 = performance.now();
+    const passo = (ora) => {
+      const x = fra((ora - t0) / durata);
+      window.scrollTo({ top: inizio + (fine - inizio) * lisce(x), behavior: 'instant' });
+      viaggio = x < 1 ? requestAnimationFrame(passo) : 0;
+    };
+    viaggio = requestAnimationFrame(passo);
+  }
 
   porte.forEach((p, i) => p.addEventListener('click', (ev) => {
     if (!html.classList.contains('moto')) return;
@@ -256,14 +269,23 @@
     const { Z } = passi(), sala = sale[i];
     const inizio = window.scrollY + sala.getBoundingClientRect().top - Z;
     if (Math.abs(window.scrollY - inizio) > 4) window.scrollTo({ top: inizio, behavior: 'instant' });
-    window.scrollTo({ top: dentroSala(sala), behavior: 'smooth' });
+    scorri(dentroSala(sala), 2400);
   }));
   sale.forEach((sala) => {
     const torna = sala.querySelector('.torna a');
     if (torna) torna.addEventListener('click', (ev) => {
       if (!html.classList.contains('moto')) return;
       ev.preventDefault();
-      window.scrollTo({ top: dopoSala(sala), behavior: 'smooth' });
+      scorri(dopoSala(sala), 3400);
+    });
+    const righe = sala.querySelector('.trascrizioni'), titolo = righe && righe.querySelector('summary');
+    if (titolo) titolo.addEventListener('click', (ev) => {
+      if (!html.classList.contains('moto')) return;
+      ev.preventDefault();
+      const prima = titolo.getBoundingClientRect().top;
+      righe.open = !righe.open;
+      if (righe.open) window.scrollBy({ top: titolo.getBoundingClientRect().top - prima, behavior: 'instant' });
+      else window.scrollBy({ top: sala.querySelector('.sala-dopo').getBoundingClientRect().top - window.innerHeight * .5, behavior: 'instant' });
     });
   });
   if (/^#sala-\d$/.test(location.hash) && html.classList.contains('moto')) {
