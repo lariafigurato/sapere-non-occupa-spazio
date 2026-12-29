@@ -251,6 +251,8 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
   color: var(--inchiostro);
   text-shadow: none;
   position: relative; z-index: 2;
+
+  --corpo: clamp(1.65rem, 1rem + 2.6vw, 3.4rem);
   box-shadow: 0 0 2px rgb(0 0 0 / .35), 0 0 12px rgb(0 0 0 / .28);
 }
 
@@ -273,18 +275,19 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 
 .largo {
   font-family: var(--f-titolo);
-  font-size: clamp(1.6rem, 1rem + 3vw, 3.4rem);
-  line-height: 1.2;
+  font-size: var(--corpo);
+  line-height: 1.25;
+  text-wrap: balance;
   margin: 0 0 30svh;
   max-width: 20ch;
 }
-.l2 { margin-left: auto; text-align: right; max-width: 26ch; font-size: clamp(1.3rem, .9rem + 2vw, 2.4rem); }
-.l3 { margin-inline: auto; text-align: center; font-size: clamp(1.8rem, 1rem + 3.6vw, 4.2rem); max-width: none; margin-bottom: 15svh; }
+.l2 { margin-left: auto; text-align: right; max-width: 26ch; }
+.l3 { margin-inline: auto; text-align: center; max-width: none; margin-bottom: 15svh; }
 
 .l3 strong {
   display: block;
   font-weight: 400;
-  font-size: 1.4em;
+  font-size: 1.6em;
   line-height: 1;
   margin-top: .12em;
   text-shadow: .025em .012em 0 currentColor, -.012em .02em 0 rgb(29 29 31 / .55);
@@ -294,13 +297,13 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 
 .moto .largo { animation: allarga linear both; animation-timeline: view(); animation-range: entry 10% cover 50%; }
 .moto .l2 { animation-name: allarga-dx; }
-@keyframes allarga    { from { opacity: 0; scale: .7; translate: -8vw 0; } }
-@keyframes allarga-dx { from { opacity: 0; scale: .7; translate: 8vw 0; } }
+@keyframes allarga    { from { opacity: 0; translate: -8vw 0; } }
+@keyframes allarga-dx { from { opacity: 0; translate: 8vw 0; } }
 
 .scompari { padding: 10svh var(--gutter); }
 .scompari-testo {
   font-family: var(--f-titolo);
-  font-size: clamp(1.6rem, 1rem + 3.2vw, 3.8rem);
+  font-size: var(--corpo);
   line-height: 1.25; max-width: 22ch; margin: 0 auto;
 }
 .scompari-testo b { font-weight: 400; }
@@ -315,7 +318,9 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 }
 @keyframes svanisce { to { opacity: 0; } }
 
-.registro-coda { padding: 10svh var(--gutter) 0; text-align: center; text-wrap: balance; font-size: clamp(1.4rem, 1rem + 1vw, 1.9rem); line-height: 1.5; }
+.registro-coda { padding: 10svh var(--gutter) 0; text-align: center; text-wrap: balance; font-family: var(--f-titolo); font-size: var(--corpo); line-height: 1.25; }
+.registro-coda p { max-width: 26ch; margin-inline: auto; }
+.registro .schermo-intero { font-size: var(--corpo); line-height: 1.25; }
 
 .schermo-intero {
   min-height: 100svh;
@@ -1153,7 +1158,7 @@ html:not(.moto) .breccia { display: none; }
 .aperture:has(.icona-scritta) { isolation: isolate; }
 .fr-benvenuti   { --forza: .6; bottom: 15svh; }
 .fr-registro    { --forza: .62; top: 3svh; height: 8svh; }
-.fr-registro2   { --forza: .61; top: 4svh; height: 9svh; }
+.fr-registro2   { --forza: .61; top: 1svh; height: 9svh; }
 
 .sala-palco { position: relative; isolation: isolate; }
 .fr-sala1, .fr-sala2, .fr-sala3 { --forza: .72; left: 0; width: 100%; top: auto; bottom: 5svh; height: 12svh; }
@@ -1191,3 +1196,4 @@ html:not(.moto) .breccia { display: none; }
   .fr-fine { top: 97%; height: 9%; }
   .fr-uscita { height: 11svh; }
 }
+@media (max-width: 800px) { .fr-registro { top: -5svh; } }
