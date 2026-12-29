@@ -1181,6 +1181,13 @@ html:not(.moto) .breccia { display: none; }
 .fr-ancora { position: relative; height: 0; }
 .fr-uscita      { --forza: .74; top: 30%; height: 30svh; }
 .fr-tesi        { --forza: .76; top: -11svh; height: 8svh; }
+
+.fr-tesiA { --forza: .75; top: 3svh; height: 8svh; }
+.fr-tesiB { --forza: .765; top: -12svh; height: 26svh; }
+.fr-tesiC { --forza: .77; top: 3svh; height: 9svh; }
+.fr-tesiD { --forza: .775; top: -8svh; height: 30svh; }
+.fr-tesiE { --forza: .78; top: -14svh; height: 24svh; }
+.fr-tesiF { --forza: .785; top: 4svh; height: 9svh; }
 .fr-tesi2       { --forza: .79; top: -9svh; height: 8svh; }
 .fr-torino      { --forza: .82; top: 46%; height: 26svh; }
 .fr-trieste     { --forza: .86; top: -6svh; height: 8svh; }
@@ -1205,4 +1212,4 @@ html:not(.moto) .breccia { display: none; }
   .fr-fine { top: 97%; height: 9%; }
   .fr-uscita { height: 11svh; }
 }
-@media (max-width: 800px) { .fr-registro { top: -5svh; } }
+@media (max-width: 800px) { .fr-registro { top: -5svh; } .fr-tesiC { top: -1svh; } .fr-tesiF { top: -1svh; } }
