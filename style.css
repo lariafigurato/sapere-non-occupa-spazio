@@ -873,6 +873,11 @@ html:not(.moto) :is(.crepe, .breccia) { display: none; }
   animation-timeline: --sala;
   animation-range: contain 0% contain 100%;
 }
+
+.moto.tocco .sala { overflow: visible; }
+.moto.tocco .sala-palco { position: fixed; left: 0; top: 0; width: 100%; opacity: 0; pointer-events: none; }
+.moto.tocco .sala.attiva .sala-palco { opacity: 1; pointer-events: auto; will-change: transform, scale, translate; }
+.moto.tocco .sala .sala-fogli { animation: none; will-change: transform; }
 @keyframes binario { to { transform: translateX(calc(-100% + 100vw)); } }
 
 .sala-dopo { padding: 2rem var(--gutter) 6rem; max-width: calc(var(--colonna) + 2 * var(--gutter)); margin: 0 auto; }

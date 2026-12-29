@@ -14,6 +14,7 @@
   if (casella) casella.addEventListener('change', aggiornaMoto);
   ridotto.addEventListener('change', () => { if (casella) casella.checked = ridotto.matches; aggiornaMoto(); });
   aggiornaMoto();
+  html.classList.toggle('tocco', matchMedia('(pointer: coarse)').matches);
 
   const CHIAVE = 'sapere-sale-visitate';
   let visitate = [];
@@ -413,6 +414,18 @@
     const fila = sala.querySelector('.sala-fogli'), li = fila.querySelector('li:nth-last-child(2)');
     return li.offsetLeft + li.offsetWidth / 2 - fila.offsetWidth + window.innerWidth / 2;
   };
+  const quota = (el) => { let y = 0; for (let e = el; e; e = e.offsetParent) y += e.offsetTop; return y; };
+  function fissa(k, y) {
+    const tocco = html.classList.contains('moto') && html.classList.contains('tocco');
+    sale.forEach((sala, i) => {
+      sala.classList.toggle('attiva', tocco && i === k);
+      const fila = sala.querySelector('.sala-fogli');
+      if (!tocco) { fila.style.transform = ''; return; }
+      if (i !== k) return;
+      const scorr = sala.querySelector('.sala-scorrimento'), da = .87 * corto, a = scorr.offsetHeight - alto - 1.8 * corto;
+      fila.style.transform = 'translate3d(' + (-(fila.offsetWidth - largo) * fra((y - quota(scorr) - da) / (a - da))).toFixed(2) + 'px,0,0)';
+    });
+  }
   const riponi = () => [...tele, velo].forEach((tl) => { tl.style.transform = ''; });
   const riposo = (sala) => { sala.style.removeProperty('--vicino'); sala.style.removeProperty('--sposta'); sala.classList.remove('arriva', 'esce'); };
   const lontane = (k) => sale.forEach((sala, i) => { if (i !== k) sala.classList.remove('pronta'); });
@@ -421,7 +434,7 @@
     attesa = false;
     if (!html.classList.contains('moto')) {
       nav.classList.remove('dentro', 'zoomata', 'rompe'); camera.style.clipPath = ''; chiaveBrecce = '';
-      sale.forEach(riposo); morbida = null;
+      sale.forEach(riposo); fissa(-1, 0); morbida = null;
       return;
     }
     const { H, Z, O, Ou, Zu } = passi();
@@ -429,15 +442,15 @@
     if (morbida === null || Math.abs(y - morbida) > 1.6 * H) morbida = y;
     else morbida += (y - morbida) * (1 - Math.exp(-dt / 130));
     if (Math.abs(y - morbida) < .5) morbida = y; else chiedi();
-    const ritardo = y - morbida;
     let t = 0, b = 0, k = -1, entra = true, dopo = -1;
     sale.forEach((sala, i) => {
-      const r = sala.getBoundingClientRect(), su = r.top + ritardo, fuori = r.bottom + ritardo - H - Zu;
+      const su = quota(sala) - morbida, fuori = su + sala.offsetHeight - H - Zu;
       const ti = Math.min(fra((Z - su) / Z), fra(1 + fuori / Zu));
       if (ti > 0) { t = ti; k = i; entra = su > -O; b = entra ? fra(-su / O) : fra(fuori / Ou); }
       if (dopo < 0 && su > 0) dopo = i;
     });
     clearTimeout(pronta);
+    fissa(k, morbida);
     if (k < 0 || !centri.length) {
       nav.classList.remove('zoomata', 'dentro', 'rompe'); riponi();
       disegnaBrecce(); sale.forEach(riposo); lontane(-1);
