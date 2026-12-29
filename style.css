@@ -875,8 +875,6 @@ html:not(.moto) .breccia { display: none; }
 .trascrizioni li { margin-bottom: .9rem; }
 .trascrizioni .file { font-size: .75rem; color: var(--testo-tenue); display: block; }
 
-.torna { text-align: center; font-family: var(--f-titolo); margin-top: 3rem; }
-
 .zoom {
   width: 100vw; height: 100svh; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0;

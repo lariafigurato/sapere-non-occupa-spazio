@@ -248,7 +248,6 @@
   misuraPorte(); disegnaBrecce(); aggiorna();
 
   const dentroSala = (sala) => window.scrollY + sala.getBoundingClientRect().top + passi().O + 2;
-  const dopoSala = (sala) => { const { H, Zu, R } = passi(); return window.scrollY + sala.getBoundingClientRect().bottom - H + Zu + R / 2; };
   let viaggio = 0;
   const ferma = () => { cancelAnimationFrame(viaggio); viaggio = 0; };
   ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach((e) => window.addEventListener(e, ferma, { passive: true }));
@@ -272,12 +271,6 @@
     scorri(dentroSala(sala), 2400);
   }));
   sale.forEach((sala) => {
-    const torna = sala.querySelector('.torna a');
-    if (torna) torna.addEventListener('click', (ev) => {
-      if (!html.classList.contains('moto')) return;
-      ev.preventDefault();
-      scorri(dopoSala(sala), 3400);
-    });
     const righe = sala.querySelector('.trascrizioni'), titolo = righe && righe.querySelector('summary');
     if (titolo) titolo.addEventListener('click', (ev) => {
       if (!html.classList.contains('moto')) return;
