@@ -55,7 +55,15 @@
   const camera = atrio.querySelector('.atrio-camera');
   const sale = [...atrio.querySelectorAll('.sala')];
   const porte = sale.map((s) => atrio.querySelector('.apertura[data-sala="' + s.id + '"]'));
-  const passi = () => { const H = window.innerHeight; return { H, Z: .6 * H, O: .85 * H, Ou: .85 * H, Zu: .8 * H }; };
+  const metro = (h) => { const m = document.createElement('div'); m.style.cssText = 'position:absolute;top:0;width:0;visibility:hidden;pointer-events:none;height:' + h; m.setAttribute('aria-hidden', 'true'); document.body.appendChild(m); return m; };
+  const metri = [metro('var(--schermo)'), metro('100svh')];
+  let alto = 0, corto = 0, largo = 0;
+  function misuraSchermo() {
+    const a = metri[0].offsetHeight, b = metri[1].offsetHeight, l = window.innerWidth, nuovo = a !== alto || b !== corto || l !== largo;
+    alto = a; corto = b; largo = l; return nuovo;
+  }
+  misuraSchermo();
+  const passi = () => ({ H: alto, Z: .6 * corto, O: .85 * corto, Ou: .85 * corto, Zu: .8 * corto });
   const lisce = (x) => x * x * (3 - 2 * x);
   const fra = (x) => Math.min(1, Math.max(0, x));
   const pagine = [];
@@ -118,14 +126,14 @@
   const VIA = .2, VARCO = .46;
   let cocci = [], chiaveBrecce = '';
   const zoom = (w) => {
-    const Wv = window.innerWidth, Hv = window.innerHeight;
+    const Wv = window.innerWidth, Hv = alto;
     return { S1: Math.min(3, Math.max(1.75, .8 * Wv / w)), S2: 6.6 * Math.max(Wv, Hv) / w };
   };
   const VERSO = [-.62, .4, .55];
   function forma(quale) {
     const i = quale === 2 ? 0 : quale, su = quale === 2 ? -1 : 1;
     const p = porte[quale], w = p.offsetWidth, h = p.offsetHeight, img = p.querySelector('.icona-scritta');
-    const D = Math.hypot(window.innerWidth, window.innerHeight) / 2, R = 1.32 * D / zoom(w).S2, N = 11;
+    const D = Math.hypot(window.innerWidth, alto) / 2, R = 1.32 * D / zoom(w).S2, N = 11;
     const cx = w / 2, cy = img.offsetHeight * .4, v = VERSO[quale], cv = Math.cos(v), sv = Math.sin(v);
     const asse = (u, t) => [cx + R * (u * cv - su * t * sv), cy + R * (u * sv + su * t * cv)];
     const giri = [...Array(N)].map((_, n) => {
@@ -193,7 +201,7 @@
   const dietro = strato('atrio-dietro', camera), scatola = strato('atrio-cocci', null);
   function disegnaBrecce() {
     const Wv = window.innerWidth, Wc = camera.offsetWidth, Hc = camera.offsetHeight, X = Wv, Y = Hc, buchi = [];
-    const chiave = [Wv, window.innerHeight, Wc, Hc, rotte.join()].join('|');
+    const chiave = [Wv, alto, Wc, Hc, rotte.join()].join('|');
     if (chiave === chiaveBrecce || !centri.length) return;
     chiaveBrecce = chiave;
     const riquadro = { left: camera.offsetLeft + 'px', top: camera.offsetTop + 'px', width: Wc + 'px', height: Hc + 'px' };
@@ -300,7 +308,7 @@
     g.rotate(-.05); g.fillStyle = 'rgb(244 238 212 / .5)'; g.fillRect(-29, -h / 2 - 11, 58, 20); g.restore();
   }
   function dipingiAtrio(tl, k, esce, rompila) {
-    const { x0, y0, x1, y1, ris } = tl, vw = window.innerWidth, vh = window.innerHeight, Wc = camera.offsetWidth, Hc = camera.offsetHeight;
+    const { x0, y0, x1, y1, ris } = tl, vw = window.innerWidth, vh = corto, Wc = camera.offsetWidth, Hc = camera.offsetHeight;
     tl.width = Math.ceil((x1 - x0) * ris); tl.height = Math.ceil((y1 - y0) * ris);
     const g = tl.getContext('2d');
     g.imageSmoothingQuality = 'high'; g.scale(ris, ris); g.translate(-x0, -y0);
@@ -331,7 +339,7 @@
   function prepara(k, esce, calma) {
     const icone = porte.map((p) => p.querySelector('.icona-scritta'));
     if (![fMuro, fIntonaco, ...icone].every((im) => im.complete && im.naturalWidth)) return false;
-    const chiave = [k, !!esce, rotte.join(), window.innerWidth, window.innerHeight, camera.offsetWidth, camera.offsetHeight, devicePixelRatio].join('|');
+    const chiave = [k, !!esce, rotte.join(), window.innerWidth, alto, camera.offsetWidth, camera.offsetHeight, devicePixelRatio].join('|');
     if (chiave === dipinta) {
       while (daFare.length) { daFare.shift()(); if (calma) break; }
       if (daFare.length) pronta = setTimeout(() => prepara(k, esce, true), 40);
@@ -348,7 +356,7 @@
         c.y0 = Math.min(c.y0, -p.y / p.sc - 2); c.y1 = Math.max(c.y1, (H - p.y) / p.sc + 2);
       }
       const area = (c.x1 - c.x0) * (c.y1 - c.y0);
-      Object.assign(tl, c, { ris: Math.min((n ? S1 : 1) * d, Math.sqrt((n ? 7e6 : 5e6) / area)) });
+      Object.assign(tl, c, { ris: Math.min((n ? S1 : 1) * d, Math.sqrt((n ? 7e6 : 5e6) * (largo < 800 ? .6 : 1) / area)) });
       if (n < 2 || !gia) daFare.push(() => dipingiAtrio(tl, k, esce, n === 2));
     });
     const f = forma(k), r = f.R * 3.6, [x, y] = f.inCamera([f.cx, f.cy]);
@@ -392,7 +400,7 @@
     }
   }
   function rompi(b, S1) {
-    const giu = window.innerHeight * .8 / S1;
+    const giu = alto * .8 / S1;
     cocci.forEach((k) => {
       const p = fra((b - k.via) / k.dura), q = p * p;
       k.el.style.visibility = p >= 1 || (k.briciola && p <= 0) ? 'hidden' : 'inherit';
@@ -480,7 +488,7 @@
   }
   const chiedi = () => { if (!attesa) { attesa = true; requestAnimationFrame(aggiorna); } };
   window.addEventListener('scroll', chiedi, { passive: true });
-  window.addEventListener('resize', () => { misuraPagine(); misuraPorte(); disegnaBrecce(); dipinta = ''; chiedi(); });
+  window.addEventListener('resize', () => { if (!misuraSchermo()) return; misuraPagine(); misuraPorte(); disegnaBrecce(); dipinta = ''; chiedi(); });
   [fMuro, fIntonaco].forEach((im) => im.addEventListener('load', chiedi));
   if (casella) casella.addEventListener('change', chiedi);
   ridotto.addEventListener('change', chiedi);
@@ -657,7 +665,7 @@
         if (!html.classList.contains('moto')) return;
         const r = scorr.getBoundingClientRect();
         const inizio = window.scrollY + r.top;
-        const da = passi().O + 2, a = scorr.offsetHeight - window.innerHeight * 2.8;
+        const da = passi().O + 2, a = scorr.offsetHeight - alto - corto * 1.8;
         const li = btn.closest('li'), fila = li.parentElement, W = window.innerWidth;
         const frazione = fra((li.offsetLeft - fila.offsetLeft + li.offsetWidth / 2 - W / 2) / (fila.offsetWidth - W));
         window.scrollTo({ top: inizio + da + (a - da) * frazione, behavior: 'instant' });
