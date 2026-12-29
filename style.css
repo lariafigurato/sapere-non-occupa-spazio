@@ -721,9 +721,12 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 .aperture:has(.icona-scritta) { --u: min(1svh, .64vw); display: block; position: relative; height: 100svh; overflow: clip; }
 
 .atrio-camera { position: relative; isolation: isolate; width: min(100%, 165 * var(--u)); height: 100%; margin: 0 auto;
-  transform-origin: var(--ox, 50%) var(--oy, 50%); translate: var(--tx, 0) var(--ty, 0); scale: var(--s, 1); }
+}
 .atrio-camera::before { content: ""; position: absolute; z-index: -1; inset: 0 calc(50% - 50vw);
   background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(255 248 230 / .07), transparent 70%), var(--muro-base) 0 0 / 1000px, var(--fondo); }
+
+.moto .atrio-camera::before { inset: -32svh calc(50% - 82vw);
+  background: radial-gradient(ellipse 35vw 30svh at 50% 48%, rgb(255 248 230 / .07), transparent), var(--muro-base) 0 0 / 1000px, var(--fondo); }
 .apertura:has(.icona-scritta) { position: absolute; margin: 0; display: block; }
 .a1:has(.icona-scritta) { width: calc(48 * var(--u)); left: 4%; top: calc(50svh - 46 * var(--u)); }
 .a2:has(.icona-scritta) { z-index: 1; width: calc(56 * var(--u)); right: 4%; top: calc(50svh - 48 * var(--u)); }
@@ -743,38 +746,48 @@ body:has(#mostra-note:not(:checked)) .manoscritto::after { content: none; }
 }
 .moto .aperture.dentro { visibility: hidden; }
 
-.atrio-cocci { display: none; position: absolute; inset: 0; pointer-events: none; }
-.moto .aperture.rompe .atrio-cocci { display: block; }
-.moto .aperture.rompe > .atrio-camera { visibility: hidden; }
-.coccio { position: absolute; inset: 0; will-change: transform; filter: drop-shadow(0 10px 14px rgb(0 0 0 / .6)); }
-.coccio-pezzo { position: absolute; inset: 0; overflow: hidden; }
-.crepe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.crepe path { fill: none; stroke: rgb(6 6 6 / .92); stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1 1;
-  stroke-dashoffset: calc(1 - clamp(0, (var(--c, 0) - var(--da)) / var(--per), 1));
-  filter: drop-shadow(.8px 1px 0 rgb(255 248 230 / .22)); }
+.atrio-luce, .atrio-cocci, .atrio-tela { display: none; }
+.moto .atrio-luce { display: block; position: absolute; inset: 0; opacity: var(--luce, 0); translate: var(--luce-dove, 0 0);
+  background: radial-gradient(circle at 50% 50%, rgb(255 240 202 / .5), rgb(255 236 194 / .34) 26%, rgb(255 234 190 / .12) 70%); }
 
-.breccia { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.breccia .orlo { fill: none; stroke: rgb(214 207 190 / .55); stroke-width: 1.4; stroke-linejoin: round; }
-.breccia .ombra-orlo { fill: none; stroke: rgb(0 0 0 / .55); stroke-width: 5; stroke-linejoin: round; filter: blur(2px); }
-.atrio-buio { display: none; }
-.moto .atrio-buio { display: block; position: absolute; inset: 0; background: #070707; opacity: var(--buio, 1); }
-.moto .aperture.rompe .atrio-buio, .moto .aperture.rompe .atrio-dietro { display: none; }
+.moto .atrio-tela { display: block; position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; will-change: transform; pointer-events: none; visibility: visible; transform: scale(.0004); }
+.moto .aperture.zoomata .atrio-camera { opacity: 0; pointer-events: none; }
+.moto .atrio-cocci { display: block; position: absolute; transform-origin: 0 0; pointer-events: none; visibility: hidden; }
+.moto .aperture.rompe .atrio-cocci { visibility: visible; }
+.coccio { position: absolute; will-change: transform; }
+.coccio canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.coccio:not(.cade) canvas + canvas, .coccio.cade canvas:first-child { display: none; }
+.briciola { position: absolute; background: url("img/muri/intonaco.webp") 0 0 / 200px; }
+.apertura .stato-visita { transition: opacity .5s; }
+.moto .aperture.zoomata .stato-visita { opacity: 0; }
+.moto .sala-palco { scale: var(--vicino, 1); translate: var(--sposta, 0); }
+
+.moto .sala:is(.arriva, .esce) .sala-palco { overflow: visible; }
+.moto .sala:is(.arriva, .pronta, .esce) .sala-palco { will-change: transform, scale, translate; }
+.moto .sala.arriva .sala-fogli li:nth-child(n+4), .moto .sala.esce .sala-fogli li:not(:nth-last-child(-n+3)) { visibility: hidden; }
+.moto .sala { overflow-x: clip; }
+.crepe, .breccia { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+html:not(.moto) :is(.crepe, .breccia) { display: none; }
+.crepe path { fill: none; stroke: rgb(6 6 6 / .92); stroke-linejoin: round; }
+.crepe path.ombra { stroke: rgb(0 0 0 / .28); }
+
+.breccia .orlo { fill: none; stroke: rgb(236 228 206 / .5); stroke-width: .3; stroke-linejoin: round; }
+.breccia .ombra-orlo { fill: none; stroke: rgb(0 0 0 / .22); stroke-linejoin: round; }
 
 .atrio-dietro { display: none; }
-.moto .atrio-dietro { display: block; position: absolute; pointer-events: none; opacity: var(--buio, 1);
-  transform-origin: var(--ox, 50%) var(--oy, 50%); translate: var(--tx, 0) var(--ty, 0); scale: var(--s, 1); }
+.moto .atrio-dietro { display: block; position: absolute; pointer-events: none;
+  transform-origin: 0 0; }
 .scorcio { position: absolute; display: grid; place-items: center; overflow: hidden;
   background: var(--muro-base) 0 0 / 400px, var(--fondo); }
-.scorcio img { width: 74%; height: auto; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .6)); }
+.scorcio img { width: 74%; max-width: none; height: auto; filter: drop-shadow(0 3px 5px rgb(0 0 0 / .6)); }
 .scorcio::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .15) 20%, rgb(0 0 0 / .7) 48%, #000 70%); }
-html:not(.moto) .breccia { display: none; }
-.crepe path.ombra { stroke: rgb(0 0 0 / .28); filter: blur(1.5px); }
 .atrio-arrivo { display: none; }
-.moto .atrio-arrivo { display: block; height: var(--schermo); view-timeline: --atrio block; }
-.moto .atrio .sala-fogli { animation-range: contain 16% contain 91%; }
-.moto #sala-1 { margin-top: 30svh; }
-.moto #sala-2, .moto #sala-3 { margin-top: 165svh; }
-.moto .atrio-congedo { height: 185svh; }
+.moto .atrio-arrivo { display: block; height: 60svh; view-timeline: --atrio block; }
+.moto .atrio .sala-fogli { animation-range: contain 87svh contain calc(100% - var(--coda-scroll)); }
+.moto #sala-1 { margin-top: -28svh; }
+.moto .atrio > .nota { display: none; }
+.moto #sala-2, .moto #sala-3 { margin-top: -15svh; }
+.moto .atrio-congedo { height: 30svh; }
 .moto .apertura { animation: appare linear both; animation-timeline: --atrio; }
 .moto .a1 { animation-range: entry 0% entry 25%; }
 .moto .a2 { animation-range: entry 30% entry 55%; }
@@ -851,7 +864,7 @@ html:not(.moto) .breccia { display: none; }
 .foglio-btn .pezzo img { width: 100%; height: auto; }
 .foglio-btn:focus-visible .pezzo { outline: 2px solid var(--gesso); outline-offset: 10px; }
 
-.moto .sala-scorrimento { height: calc(140svh + var(--n) * 56svh); view-timeline: --sala block; }
+.moto .sala-scorrimento { height: calc(167svh + var(--n) * 56svh + var(--coda-scroll)); view-timeline: --sala block; }
 .moto .sala-palco { position: sticky; top: 0; height: var(--schermo); overflow: clip; }
 .moto .sala-fogli {
   flex: 1; height: auto; min-height: 0;
@@ -864,10 +877,30 @@ html:not(.moto) .breccia { display: none; }
 
 .sala-dopo { padding: 2rem var(--gutter) 6rem; max-width: calc(var(--colonna) + 2 * var(--gutter)); margin: 0 auto; }
 
-.moto .sala-dopo { min-height: 200svh; padding-block: 0; }
-.moto .sala-coda { position: sticky; top: 62svh; padding-top: 1rem; }
-.moto .sala-dopo:has(.trascrizioni[open]) { min-height: 0; padding-bottom: 135svh; }
-.moto .sala-dopo:has(.trascrizioni[open]) .sala-coda { position: static; }
+html:not(.moto) .sala-fogli .fine-fila { display: none; }
+.moto .sala { --coda-scroll: 180svh; }
+.moto .sala-dopo { display: none; }
+.moto .sala-fogli .fine-fila { display: flex; counter-increment: none; rotate: .7deg; }
+
+.pagina-trascrizioni { box-sizing: border-box; display: flex; flex-direction: column; gap: .75em; text-align: left;
+  position: relative; isolation: isolate; background: none; color: #26241f; text-shadow: none;
+  font-family: var(--f-testo); line-height: 1.38; }
+
+.pagina-trascrizioni::before { content: ""; position: absolute; z-index: -1; inset: 0; background: url("img/sale/pagina-trascrizioni.webp") 0 0 / 100% 100% no-repeat;
+  filter: drop-shadow(0 1px 1px rgb(0 0 0 / .4)) drop-shadow(0 10px 14px rgb(0 0 0 / .45)); }
+.pagina-titolo { display: block; font-weight: 700; margin-bottom: .7em; }
+.pagina-riga { display: grid; grid-template-columns: 2.2em 1fr; }
+button.pagina-trascrizioni { border: 0; margin: 0; justify-content: center;
+
+  width: min(92vw, var(--alto-foglio) * 1.75); height: var(--alto-foglio); gap: .5em; line-height: 1.3;
+  padding: clamp(1.1rem, 2.6vw, 2.4rem) clamp(1.1rem, 4vw, 3.6rem);
+  cursor: url("img/lente.png") 28 28, zoom-in; cursor: image-set(url("img/lente.png") 1x, url("img/lente-doppia.png") 2x) 28 28, zoom-in; }
+@media (min-aspect-ratio: 1/1) { button.pagina-trascrizioni::before { background-image: url("img/sale/pagina-trascrizioni-larga.webp"); } }
+button .pagina-titolo { margin-bottom: .3em; }
+button .pagina-riga { grid-template-columns: 1.7em 1fr; }
+.fine-fila button:focus-visible { outline: 2px solid var(--gesso); outline-offset: 8px; }
+.zoom-trascrizioni .zoom-comandi { height: 3.6rem; }
+.zoom-trascrizioni .pagina-trascrizioni { max-width: 46rem; margin: 1rem auto 3rem; padding: 3.6rem clamp(1.6rem, 7vw, 4.6rem); font-size: clamp(1.05rem, .95rem + .4vw, 1.25rem); line-height: 1.55; }
 .trascrizioni summary { cursor: pointer; text-decoration: underline; text-underline-offset: .2em; }
 .sala-coda summary { font-size: 1.3rem; text-align: center; }
 .sala-coda .trascrizioni[open] summary { margin-bottom: 1.6rem; }
@@ -1060,7 +1093,7 @@ html:not(.moto) .breccia { display: none; }
   .a3:has(.icona-scritta) { width: calc(76 * var(--u)); left: 2%; top: calc(50svh + 25 * var(--u)); }
   .a2 .stato-visita { left: -42%; top: 46%; rotate: -7deg; }
   .a3 .stato-visita { left: 74%; }
-  .moto .sala-scorrimento { height: calc(140svh + var(--n) * 42svh); }
+  .moto .sala-scorrimento { height: calc(167svh + var(--n) * 42svh + var(--coda-scroll)); }
   .sala-testa h2.scritta img { object-fit: contain; object-position: left center; }
   .sala-dopo { padding-bottom: 3rem; }
   .zoom-comandi { justify-content: flex-start; padding-left: 3vw; }
@@ -1168,7 +1201,7 @@ html:not(.moto) .breccia { display: none; }
 .fr-registro2   { --forza: .61; top: 1svh; height: 9svh; }
 
 .sala-palco { position: relative; isolation: isolate; }
-.fr-sala1, .fr-sala2, .fr-sala3 { --forza: .72; left: 0; width: 100%; top: auto; bottom: 5svh; height: 12svh; }
+.fr-sala1, .fr-sala2, .fr-sala3 { --forza: .72; left: 0; width: 100%; top: auto; bottom: .5svh; height: 12svh; }
 .fr-tesi3       { --forza: .8; top: -8svh; height: 8svh; }
 .fr-impressioni2 { --forza: .92; top: -7svh; height: 9svh; }
 .fr-impressioni3 { --forza: .95; top: -2svh; height: 8svh; }
@@ -1200,7 +1233,7 @@ html:not(.moto) .breccia { display: none; }
    animation: filo-rosso linear both; animation-timeline: view(); animation-range: cover 20% cover 75%;    }
 .moto .fr-atrio path { animation-timeline: --atrio; animation-range: entry 10% entry 90%; }
 .moto .fr-fine path { animation-range: entry 95% cover 62%; }
-.moto :is(.fr-sala1, .fr-sala2, .fr-sala3) path { animation-timeline: --sala; animation-range: contain 16% contain 100%; }
+.moto :is(.fr-sala1, .fr-sala2, .fr-sala3) path { animation-timeline: --sala; animation-range: contain 87svh contain calc(100% - var(--coda-scroll)); }
 .moto .fr-pavimento path { animation-timeline: --uscita; animation-range: contain 0% contain 45%; }
 @keyframes filo-rosso { from { stroke-dashoffset: 3; } to { stroke-dashoffset: 0; } }
 

@@ -16,7 +16,6 @@
   aggiornaMoto();
 
   const CHIAVE = 'sapere-sale-visitate';
-  let misureCocci = '';
   let visitate = [];
   try { visitate = JSON.parse(localStorage.getItem(CHIAVE)) || []; } catch (e) { visitate = []; }
 
@@ -35,7 +34,6 @@
     segna(id);
     if (!rotte.includes(id)) {
       rotte.push(id);
-      misureCocci = '';
       if (typeof disegnaBrecce === 'function') disegnaBrecce();
     }
     if (!visitate.includes(id)) {
@@ -57,9 +55,40 @@
   const camera = atrio.querySelector('.atrio-camera');
   const sale = [...atrio.querySelectorAll('.sala')];
   const porte = sale.map((s) => atrio.querySelector('.apertura[data-sala="' + s.id + '"]'));
-  const passi = () => { const H = window.innerHeight; return { H, Z: .8 * H, O: .55 * H, R: .3 * H, Ou: .9 * H, Zu: 1.3 * H }; };
+  const passi = () => { const H = window.innerHeight; return { H, Z: .6 * H, O: .85 * H, Ou: .85 * H, Zu: .8 * H }; };
   const lisce = (x) => x * x * (3 - 2 * x);
   const fra = (x) => Math.min(1, Math.max(0, x));
+  const pagine = [];
+  sale.forEach((sala) => {
+    const righe = sala.querySelector('.trascrizioni'), titolo = righe.querySelector('summary').textContent;
+    const pagina = (el) => {
+      const h = document.createElement('span'); h.className = 'pagina-titolo'; h.textContent = titolo; el.appendChild(h);
+      righe.querySelectorAll('ol > li').forEach((li, n) => {
+        const riga = document.createElement('span'), num = document.createElement('span'), testo = document.createElement('span');
+        const copia = li.cloneNode(true); copia.querySelectorAll('.file').forEach((x) => x.remove());
+        riga.className = 'pagina-riga'; num.textContent = (n + 1) + '.'; testo.append(...copia.childNodes); riga.append(num, testo); el.appendChild(riga);
+      });
+      el.classList.add('pagina-trascrizioni'); return el;
+    };
+    const li = document.createElement('li'), btn = pagina(document.createElement('button'));
+    li.className = 'fine-fila'; btn.type = 'button'; btn.setAttribute('aria-label', titolo); btn.setAttribute('aria-haspopup', 'dialog');
+    const finestra = document.createElement('dialog'), comandi = document.createElement('div'), spazio = document.createElement('div');
+    finestra.className = 'zoom zoom-trascrizioni'; finestra.setAttribute('aria-label', titolo);
+    comandi.className = 'zoom-comandi'; comandi.appendChild(document.querySelector('#zoom [data-chiudi]').cloneNode(true));
+    spazio.className = 'zoom-area'; spazio.tabIndex = 0; spazio.appendChild(pagina(document.createElement('div')));
+    finestra.append(comandi, spazio); document.body.appendChild(finestra);
+    btn.addEventListener('click', () => { finestra.showModal(); spazio.scrollTop = 0; });
+    finestra.addEventListener('click', (e) => { if (e.target.closest('[data-chiudi]') || e.target === spazio) finestra.close(); });
+    li.appendChild(btn); sala.querySelector('.sala-fogli').appendChild(li); pagine.push(btn);
+  });
+  function misuraPagine() {
+    pagine.forEach((p) => {
+      const st = getComputedStyle(p), posto = p.clientHeight - parseFloat(st.paddingTop) - parseFloat(st.paddingBottom);
+      const ultima = p.lastElementChild, alto = () => ultima.offsetTop + ultima.offsetHeight - p.firstElementChild.offsetTop;
+      let g = Math.max(24, Math.round(p.clientHeight * .045)); p.style.fontSize = g + 'px';
+      while (g > 6 && alto() > posto) { g -= .5; p.style.fontSize = g + 'px'; }
+    });
+  }
   let centri = [];
 
   function misuraPorte() {
@@ -70,7 +99,6 @@
   }
 
   const caso = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-  let cocci = null;
   function frastaglia(a, b, seme, ruvido) {
     let pt = [a, b];
     for (let liv = 0; liv < 4; liv++) {
@@ -85,166 +113,382 @@
     return pt;
   }
   const tratto = (pt) => 'M' + pt.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' L');
-  function costruisciCocci() {
-    const W = nav.clientWidth, H = nav.clientHeight, chiave = W + 'x' + H;
-    if (cocci && misureCocci === chiave) return;
-    misureCocci = chiave;
-    let scatola = nav.querySelector('.atrio-cocci');
-    if (!scatola) {
-      scatola = document.createElement('div');
-      scatola.className = 'atrio-cocci'; scatola.setAttribute('aria-hidden', 'true'); scatola.inert = true;
-      nav.appendChild(scatola);
-    }
-    scatola.textContent = '';
-    const cx = W / 2 + (caso(3) - .5) * W * .04, cy = H / 2 + (caso(4) - .5) * H * .04, D = Math.hypot(W, H) / 2, N = 7;
-    const anelli = [0, .2, .52, 1.6];
-    const ang = [...Array(N)].map((_, i) => (i + (caso(i + .5) - .5) * .7) * 2 * Math.PI / N);
-    const P = (i, j) => {
-      const a = ang[i % N] + (j ? (caso(i * 5 + j * 9) - .5) * .18 : 0);
-      const r = j === 0 ? 0 : j === 3 ? anelli[3] * D : anelli[j] * D * (1 + (caso(i * 7 + j * 13) - .5) * .5);
-      return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-    };
-    const raggio = [], arco = [];
-    for (let i = 0; i < N; i++) {
-      raggio[i] = []; arco[i] = [];
-      for (let j = 0; j < 3; j++) raggio[i][j] = frastaglia(P(i, j), P(i, j + 1), i * 31 + j * 17, .32);
-      for (let j = 1; j < 4; j++) arco[i][j] = frastaglia(P(i, j), P(i + 1, j), i * 37 + j * 19 + 500, j === 3 ? .05 : .3);
-    }
-    cocci = [];
-    for (let j = 0; j < 3; j++) for (let i = 0; i < N; i++) {
-      const pt = [...raggio[i][j], ...arco[i][j + 1], ...[...raggio[(i + 1) % N][j]].reverse()];
-      if (j > 0) pt.push(...[...arco[i][j]].reverse());
-      const poli = pt.map(([x, y]) => x.toFixed(1) + 'px ' + y.toFixed(1) + 'px').join(', ');
-      const gx = pt.reduce((a, p) => a + p[0], 0) / pt.length, gy = pt.reduce((a, p) => a + p[1], 0) / pt.length;
-      const el = document.createElement('div'); el.className = 'coccio';
-      el.style.transformOrigin = gx.toFixed(0) + 'px ' + gy.toFixed(0) + 'px';
-      const pezzo = document.createElement('div'); pezzo.className = 'coccio-pezzo'; pezzo.style.clipPath = 'polygon(' + poli + ')';
-      pezzo.appendChild(camera.cloneNode(true));
-      el.appendChild(pezzo); scatola.appendChild(el);
-      const l = Math.hypot(gx - cx, gy - cy) || 1;
-      cocci.push({ el, j, dx: (gx - cx) / l, dy: (gy - cy) / l, giro: (caso(i * 41 + j * 43) - .5) * 70,
-        via: .24 + j * .2 + caso(i * 47 + j * 53) * .1 });
-    }
-    const linee = [];
-    for (let i = 0; i < N; i++) {
-      const tutta = [...raggio[i][0], ...raggio[i][1].slice(1)], parte = caso(i * 61) * .25, n = tutta.length;
-      [[0, .4, 3.4], [.4, .72, 2.3], [.72, 1, 1.3]].forEach(([a, b, w], k) => {
-        linee.push({ d: tratto(tutta.slice(Math.floor(a * (n - 1)), Math.ceil(b * (n - 1)) + 1)), w, da: parte + k * .22, per: .24 });
-      });
-      for (let r = 0; r < 2; r++) {
-        const t = .25 + caso(i * 67 + r * 3) * .55, k = Math.floor(t * (n - 1)), [x0, y0] = tutta[k];
-        const dir = ang[i] + (r ? 1 : -1) * (.45 + caso(i * 71 + r) * .5), L = D * (.06 + caso(i * 73 + r) * .14);
-        const pt = frastaglia([x0, y0], [x0 + L * Math.cos(dir), y0 + L * Math.sin(dir)], i * 79 + r * 83 + 900, .4);
-        linee.push({ d: tratto(pt), w: 1.1, da: parte + t * .66 + .05, per: .2 });
-      }
-    }
-    const tempo = (c) => '--da:' + c.da.toFixed(3) + ';--per:' + c.per;
-    const svg = '<svg class="crepe" viewBox="0 0 ' + W + ' ' + H + '" aria-hidden="true">' + linee.map((c) =>
-      '<path class="ombra" pathLength="1" style="stroke-width:' + (c.w * 2.6).toFixed(1) + 'px;' + tempo(c) + '" d="' + c.d + '"/>' +
-      '<path pathLength="1" style="stroke-width:' + c.w + 'px;' + tempo(c) + '" d="' + c.d + '"/>').join('') + '</svg>';
-    cocci.forEach((k) => k.el.firstChild.insertAdjacentHTML('beforeend', svg));
-  }
-  function rompi(b) {
-    if (b <= 0) { nav.classList.remove('rompe'); return; }
-    costruisciCocci();
-    nav.classList.add('rompe');
-    const H = nav.clientHeight, W = nav.clientWidth;
-    nav.style.setProperty('--c', (fra(b / .24) * 1.15).toFixed(3));
-    cocci.forEach((k) => {
-      const p = fra((b - k.via) / .4), q = p * p;
-      k.el.style.visibility = p >= 1 ? 'hidden' : '';
-      k.el.style.transform = p <= 0 ? '' : 'translate(' + (k.dx * W * .18 * p).toFixed(1) + 'px,' + (q * H * 1.25 + k.dy * H * .08 * p).toFixed(1) + 'px) rotate(' + (k.giro * p).toFixed(1) + 'deg) scale(' + (1 + .08 * p).toFixed(3) + ')';
+  const LONTANO = .38;
+  const VICINO = 1.65;
+  const VIA = .2, VARCO = .46;
+  let cocci = [], chiaveBrecce = '';
+  const zoom = (w) => {
+    const Wv = window.innerWidth, Hv = window.innerHeight;
+    return { S1: Math.min(3, Math.max(1.75, .8 * Wv / w)), S2: 6.6 * Math.max(Wv, Hv) / w };
+  };
+  const VERSO = [-.62, .4, .55];
+  function forma(quale) {
+    const i = quale === 2 ? 0 : quale, su = quale === 2 ? -1 : 1;
+    const p = porte[quale], w = p.offsetWidth, h = p.offsetHeight, img = p.querySelector('.icona-scritta');
+    const D = Math.hypot(window.innerWidth, window.innerHeight) / 2, R = 1.32 * D / zoom(w).S2, N = 11;
+    const cx = w / 2, cy = img.offsetHeight * .4, v = VERSO[quale], cv = Math.cos(v), sv = Math.sin(v);
+    const asse = (u, t) => [cx + R * (u * cv - su * t * sv), cy + R * (u * sv + su * t * cv)];
+    const giri = [...Array(N)].map((_, n) => {
+      const a = (n + (caso(i * 13 + n) - .5) * .85) * 2 * Math.PI / N, e = 1 / Math.hypot(Math.cos(a) / 1.45, Math.sin(a) / .84);
+      return [a, Math.max(.79, e * (1 + (caso(i * 17 + n * 3 + 5) - .5) * .42))];
     });
+    const contorno = (k, seme, ruvido, dy) => {
+      const pt = giri.map(([a, r], n) => { const q = asse(r * k(n) * Math.cos(a), r * k(n) * Math.sin(a)); return [q[0], q[1] + (dy || 0)]; });
+      return pt.flatMap((q, n) => frastaglia(q, pt[(n + 1) % N], i * 211 + n * 19 + seme, ruvido).slice(0, -1));
+    };
+    const buco = contorno(() => 1, 0, .34), fronte = contorno(() => 1.12, 0, .34, -R * .04);
+    const intonaco = contorno((n) => 1.17 + caso(i * 23 + n * 7) ** 2 * .45, 400, .36);
+
+    const da0 = i % 2 ? -1.7 : -2.9, a0 = i % 2 ? 3 : 2, T = 8, crepe = [];
+    const tappe = [...Array(T + 1)].map((_, n) =>
+      asse(da0 + (a0 - da0) * (n + (n % T ? (caso(i * 31 + n * 3) - .5) * .7 : 0)) / T, (caso(i * 37 + n * 11) - .5) * .62));
+    for (let n = 0; n < T; n++) {
+      const mezzo = Math.min(n + 1, T - n) / (T / 2);
+      crepe.push({ d: tratto(frastaglia(tappe[n], tappe[n + 1], i * 41 + n * 17, .34)), w: .45 + 1.05 * mezzo, da: n / T * .8, per: .8 / T, dentro: n > 2 && n < 6 });
+    }
+    [[1, .7, .8], [3, 1.9, -.55], [4, 1.1, .95], [6, 1.5, -.7], [7, .5, .6]].forEach(([n, l, g], m) => {
+      const L = R * l * (.7 + caso(i * 43 + m * 5) * .6), a = v + su * g * (i === 1 ? -1 : 1) * (.8 + caso(i * 47 + m) * .5) + (n < 4 && m % 2 ? Math.PI : 0);
+      const [x, y] = tappe[n], g1 = [x + L * .5 * Math.cos(a), y + L * .5 * Math.sin(a)];
+      const a2 = a + su * (caso(i * 53 + m * 7) - .5) * 1.3, g2 = [g1[0] + L * .5 * Math.cos(a2), g1[1] + L * .5 * Math.sin(a2)];
+      const da = n / T * .8 + .06;
+      crepe.push({ d: tratto(frastaglia([x, y], g1, i * 59 + m * 23, .36)), w: .65, da, per: .16 });
+      crepe.push({ d: tratto(frastaglia(g1, g2, i * 61 + m * 29, .36)), w: .4, da: da + .16, per: .16 });
+    });
+
+    const semi = [];
+    for (let n = 0; n < 5; n++) for (let m = 0; m < 3; m++)
+      semi.push([(n - 2) * .78 + (caso(i * 67 + n * 5 + m * 31) - .5) * .8, (m - 1) * .8 + (caso(i * 71 + n * 13 + m * 7) - .5) * .7]);
+    const schegge = semi.map((q, n) => {
+      let lati = [[-4, -4], [4, -4], [4, 4], [-4, 4]].map((pt) => ({ pt, con: -1 }));
+      semi.forEach((z, m) => {
+        if (m === n) return;
+        const nx = z[0] - q[0], ny = z[1] - q[1], d = (z[0] ** 2 + z[1] ** 2 - q[0] ** 2 - q[1] ** 2) / 2, f = (a) => a[0] * nx + a[1] * ny - d, nuovi = [];
+        lati.forEach((l, k) => {
+          const dopo = lati[(k + 1) % lati.length].pt, fa = f(l.pt), fb = f(dopo);
+          const x = () => { const s = fa / (fa - fb); return [l.pt[0] + s * (dopo[0] - l.pt[0]), l.pt[1] + s * (dopo[1] - l.pt[1])]; };
+          if (fa <= 0) { nuovi.push(l); if (fb > 0) nuovi.push({ pt: x(), con: m }); } else if (fb <= 0) nuovi.push({ pt: x(), con: l.con });
+        });
+        lati = nuovi;
+      });
+      const pt = lati.flatMap((l, k) => {
+        const dopo = lati[(k + 1) % lati.length].pt, dritto = n < l.con || l.con < 0;
+        const seme = i * 73 + Math.min(n, l.con) * 37 + Math.max(n, l.con) * 5;
+        const giro = dritto ? frastaglia(l.pt, dopo, seme, .3) : frastaglia(dopo, l.pt, seme, .3).reverse();
+        return giro.slice(0, -1);
+      });
+      return { u: q[0], t: q[1], pt: pt.map((a) => asse(a[0], a[1])) };
+    });
+    const giro = (parseFloat(getComputedStyle(p).rotate) || 0) * Math.PI / 180, co = Math.cos(giro), si = Math.sin(giro);
+    const mx = p.offsetLeft + w / 2, my = p.offsetTop + h / 2;
+    const inCamera = ([x, y]) => [mx + co * (x - w / 2) - si * (y - h / 2), my + si * (x - w / 2) + co * (y - h / 2)];
+    return { w, h, cx, cy, R, buco, fronte, intonaco, schegge, crepe, inCamera };
   }
 
-  let buio = nav.querySelector('.atrio-buio');
-  if (!buio) { buio = document.createElement('div'); buio.className = 'atrio-buio'; buio.setAttribute('aria-hidden', 'true'); nav.insertBefore(buio, camera); }
-  let dietro = nav.querySelector('.atrio-dietro');
-  if (!dietro) { dietro = document.createElement('div'); dietro.className = 'atrio-dietro'; dietro.setAttribute('aria-hidden', 'true'); nav.insertBefore(dietro, camera); }
+  const strato = (nome, prima) => {
+    let el = nav.querySelector('.' + nome);
+    if (!el) { el = document.createElement('div'); el.className = nome; el.setAttribute('aria-hidden', 'true'); el.inert = true; nav.insertBefore(el, prima); }
+    return el;
+  };
+  strato('atrio-luce', camera);
+  const dietro = strato('atrio-dietro', camera), scatola = strato('atrio-cocci', null);
   function disegnaBrecce() {
-    const Wv = window.innerWidth, Hv = window.innerHeight, D = Math.hypot(Wv, Hv) / 2;
-    const Wc = camera.offsetWidth, Hc = camera.offsetHeight, X = Wv, Y = Hc, buchi = [];
-    Object.assign(dietro.style, { left: camera.offsetLeft + 'px', top: camera.offsetTop + 'px', width: Wc + 'px', height: Hc + 'px' });
+    const Wv = window.innerWidth, Wc = camera.offsetWidth, Hc = camera.offsetHeight, X = Wv, Y = Hc, buchi = [];
+    const chiave = [Wv, window.innerHeight, Wc, Hc, rotte.join()].join('|');
+    if (chiave === chiaveBrecce || !centri.length) return;
+    chiaveBrecce = chiave;
+    const riquadro = { left: camera.offsetLeft + 'px', top: camera.offsetTop + 'px', width: Wc + 'px', height: Hc + 'px' };
+    Object.assign(dietro.style, riquadro); Object.assign(scatola.style, riquadro);
     dietro.textContent = '';
     porte.forEach((p, i) => {
-      let svg = p.querySelector('.breccia');
-      if (!rotte.includes(sale[i].id) || !centri[i]) { if (svg) svg.remove(); return; }
-      const w = p.offsetWidth, h = p.offsetHeight, img = p.querySelector('.icona-scritta');
-      const S = 4.5 * Math.max(Wv, Hv) / w, R = 2.6 * .52 * D / S, cx = w / 2, cy = img.offsetHeight * .4, N = 9;
-      const punti = [...Array(N)].map((_, n) => {
-        const a = (n + (caso(i * 13 + n) - .5) * .6) * 2 * Math.PI / N, r = R * (1 + (caso(i * 17 + n * 3) - .5) * .5);
-        return [cx + r * Math.cos(a), cy + r * Math.sin(a)];
-      });
-      const bordo = punti.flatMap((pt, n) => frastaglia(pt, punti[(n + 1) % N], i * 211 + n * 19, .3).slice(0, -1));
-      const d = tratto(bordo) + ' Z';
-      const giro = (parseFloat(getComputedStyle(p).rotate) || 0) * Math.PI / 180, co = Math.cos(giro), si = Math.sin(giro);
-      const mx = p.offsetLeft + w / 2, my = p.offsetTop + h / 2;
-      buchi.push(tratto(bordo.map(([x, y]) => [mx + co * (x - w / 2) - si * (y - h / 2) + X, my + si * (x - w / 2) + co * (y - h / 2) + Y])) + ' Z');
-      const fogli = sale[i].querySelectorAll('.sala-fogli .pezzo img'), ultimo = fogli[fogli.length - 1];
-      const bx = mx + co * (cx - w / 2) - si * (cy - h / 2), by = my + si * (cx - w / 2) + co * (cy - h / 2), lato = R * 3.4;
-      const sc = document.createElement('div'); sc.className = 'scorcio';
-      Object.assign(sc.style, { left: (bx - lato / 2) + 'px', top: (by - lato / 2) + 'px', width: lato + 'px', height: lato + 'px' });
-      if (ultimo) { const im = new Image(); im.src = ultimo.currentSrc || ultimo.src; im.alt = ''; im.style.rotate = ((caso(i * 5) - .5) * 8).toFixed(1) + 'deg'; sc.appendChild(im); }
-      dietro.appendChild(sc);
-      if (!svg) {
-        svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-        svg.setAttribute('class', 'breccia'); svg.setAttribute('aria-hidden', 'true');
-        p.insertBefore(svg, p.querySelector('.stato-visita'));
+      p.querySelectorAll('.breccia, .crepe').forEach((e) => e.remove());
+      if (!rotte.includes(sale[i].id)) return;
+      const f = forma(i), vista = '" viewBox="0 0 ' + f.w + ' ' + f.h + '" aria-hidden="true">';
+      const chiusa = (pt) => tratto(pt) + ' Z';
+      const righe = f.crepe.map((c) => {
+        const t = 'style="stroke-width:';
+        return (c.w > .6 ? '<path class="ombra" ' + t + (c.w * 2.6).toFixed(2) + 'px" d="' + c.d + '"/>' : '') + '<path ' + t + c.w + 'px" d="' + c.d + '"/>';
+      }).join('');
+      let svg = '<svg class="crepe' + vista + righe + '</svg>';
+      {
+        const id = 'br' + i;
+        svg += '<svg class="breccia' + vista +
+          '<defs><pattern id="' + id + 'p" patternUnits="userSpaceOnUse" width="240" height="240" patternTransform="rotate(' + (i * 37) + ')"><image href="img/muri/intonaco.webp" width="240" height="240" preserveAspectRatio="xMidYMid slice"/></pattern>' +
+          '<linearGradient id="' + id + 's" x1="0" y1="0" x2=".25" y2="1"><stop offset="0" stop-color="#0b0a08" stop-opacity=".93"/><stop offset=".5" stop-color="#17140f" stop-opacity=".72"/><stop offset="1" stop-color="#3a3222" stop-opacity=".12"/></linearGradient></defs>' +
+          [3.4, 2.2, 1.1].map((x) => '<path class="ombra-orlo" style="stroke-width:' + x + '" d="' + chiusa(f.intonaco) + '"/>').join('') +
+          '<path class="intonaco" fill="url(#' + id + 'p)" fill-rule="evenodd" d="' + chiusa(f.intonaco) + ' ' + chiusa(f.fronte) + '"/>' +
+          '<path fill="rgb(0 0 0 / .38)" fill-rule="evenodd" d="' + chiusa(f.intonaco) + ' ' + chiusa(f.fronte) + '"/>' +
+          ['p', 's'].map((x) => '<path fill="url(#' + id + x + ')" fill-rule="evenodd" d="' + chiusa(f.fronte) + ' ' + chiusa(f.buco) + '"/>').join('') +
+          '<path class="orlo" d="' + chiusa(f.fronte) + '"/></svg>';
+        buchi.push(chiusa(f.buco.map((q) => { const [x, y] = f.inCamera(q); return [x, y]; })));
       }
-      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h);
-      svg.innerHTML = '<path class="ombra-orlo" d="' + d + '"/><path class="orlo" d="' + d + '"/>';
+      p.querySelector('.stato-visita').insertAdjacentHTML('beforebegin', svg);
+      {
+        const fogli = sale[i].querySelectorAll('.sala-fogli .pezzo img'), ultimo = fogli[fogli.length - 1];
+        const [bx, by] = f.inCamera([f.cx, f.cy]), lato = f.R * 4.2, sc = document.createElement('div');
+        sc.className = 'scorcio'; sc.dataset.sala = i;
+        Object.assign(sc.style, { left: (bx - lato / 2) + 'px', top: (by - lato / 2) + 'px', width: lato + 'px', height: lato + 'px' });
+        if (ultimo) { const im = new Image(); im.src = ultimo.currentSrc || ultimo.src; im.alt = ''; 
+          const palco = sale[i].querySelector('.sala-palco'), rp = palco.getBoundingClientRect(), rf = ultimo.parentElement.getBoundingClientRect();
+          const k = LONTANO / zoom(f.w).S1, sp = rp.height / palco.offsetHeight || 1;
+          im.style.width = (ultimo.parentElement.offsetWidth * k).toFixed(2) + 'px';
+          im.style.translate = '0 ' + (((rf.top + rf.bottom - rp.top - rp.bottom) / 2 / sp) * k).toFixed(2) + 'px';
+          im.style.rotate = getComputedStyle(ultimo.closest('li')).rotate; sc.appendChild(im);
+        }
+        dietro.appendChild(sc);
+      }
     });
-    if (!buchi.length) { camera.style.removeProperty('mask-image'); return; }
-    const tutto = 'M0 0 H' + (Wc + 2 * X) + ' V' + (Hc + 2 * Y) + ' H0 Z ';
-    const svgMaschera = '<svg xmlns="http://www.w3.org/2000/svg" width="' + (Wc + 2 * X) + '" height="' + (Hc + 2 * Y) + '"><path fill-rule="evenodd" d="' + tutto + buchi.join(' ') + '"/></svg>';
-    camera.style.maskImage = 'url("data:image/svg+xml,' + encodeURIComponent(svgMaschera) + '")';
-    camera.style.maskSize = (Wc + 2 * X) + 'px ' + (Hc + 2 * Y) + 'px';
-    camera.style.maskPosition = (-X) + 'px ' + (-Y) + 'px';
-    camera.style.maskRepeat = 'no-repeat';
+    camera.style.clipPath = buchi.length ? 'path(evenodd, "M' + -X + ' ' + -Y + ' H' + (Wc + X) + ' V' + (Hc + Y) + ' H' + -X + ' Z ' + buchi.join(' ') + '")' : '';
   }
 
-  let attesa = false;
-  function aggiorna() {
+  const nuovaTela = (nome) => { const c = document.createElement('canvas'); c.className = nome; c.setAttribute('aria-hidden', 'true'); nav.appendChild(c); return c; };
+  const tele = ['lontana', 'intera', 'rotta'].map((n) => nuovaTela('atrio-tela tela-' + n)), velo = nuovaTela('atrio-tela atrio-velo');
+  nav.appendChild(scatola);
+  const foto = (src) => { const im = new Image(); im.src = src; return im; };
+  const fMuro = foto('img/muri/muro-base.webp'), fIntonaco = foto('img/muri/intonaco.webp');
+  let dipinta = '', chiaveVelo = '';
+
+  function posa(k, sc) {
+    const c = centri[k], W = camera.offsetWidth, H = camera.offsetHeight, { S1 } = zoom(c.w);
+    const via = Math.min(1, (1 - 1 / sc) / (1 - 1 / S1));
+    const cx = c.x + (W / 2 - c.x) * via, cy = c.y + (H / 2 - c.y) * via;
+    return { x: camera.offsetLeft + cx - c.x * sc, y: cy - c.y * sc, sc, dx: cx - W / 2, dy: cy - H / 2 };
+  }
+  const metti = (el, p, x0, y0, k) => { el.style.transform = 'translate(' + (p.x + x0 * p.sc).toFixed(2) + 'px,' + (p.y + y0 * p.sc).toFixed(2) + 'px) scale(' + (p.sc * k).toFixed(5) + ')'; };
+  const sentiero = (pt) => new Path2D(tratto(pt) + ' Z');
+  function nellaPorta(g, i, f, fai) {
+    const [mx, my] = f.inCamera([f.w / 2, f.h / 2]), giro = (parseFloat(getComputedStyle(porte[i]).rotate) || 0) * Math.PI / 180;
+    g.save(); g.translate(mx, my); g.rotate(giro); g.translate(-f.w / 2, -f.h / 2); fai(); g.restore();
+  }
+  function tracciaCrepe(g, f, c, luce) {
+    g.lineJoin = 'round';
+    f.crepe.forEach((q) => {
+      const fatto = fra((c - q.da) / q.per);
+      if (!fatto) return;
+      const p = new Path2D(q.d), n = q.d.split(/[ML]/).filter(Boolean).map((s) => s.trim().split(' ').map(Number));
+      const l = n.reduce((s, a, m) => m ? s + Math.hypot(a[0] - n[m - 1][0], a[1] - n[m - 1][1]) : 0, 0);
+      g.setLineDash(fatto < 1 ? [l * fatto, l * 2] : []);
+      if (q.w > .6) { g.lineWidth = q.w * 2.6; g.strokeStyle = 'rgb(0 0 0 / .28)'; g.stroke(p); }
+      g.lineWidth = q.w; g.strokeStyle = 'rgb(6 6 6 / .92)'; g.stroke(p);
+      if (luce > 0 && q.dentro) { g.lineWidth = q.w * .7; g.globalAlpha = luce; g.strokeStyle = 'rgb(255 240 205)'; g.stroke(p); g.globalAlpha = 1; }
+    });
+    g.setLineDash([]);
+  }
+  function tracciaBreccia(g, i, f) {
+    const orlo = sentiero(f.intonaco), fronte = sentiero(f.fronte), buco = sentiero(f.buco);
+    const anello = (a, b) => { const p = new Path2D(a); p.addPath(b); return p; };
+    tracciaCrepe(g, f, 1.3, 0);
+    g.lineJoin = 'round'; g.strokeStyle = 'rgb(0 0 0 / .22)';
+    [3.4, 2.2, 1.1].forEach((x) => { g.lineWidth = x; g.stroke(orlo); });
+    const trama = g.createPattern(fIntonaco, 'repeat');
+    trama.setTransform(new DOMMatrix().rotate(i * 37).scale(240 / fIntonaco.naturalWidth));
+    g.fillStyle = trama; g.fill(anello(orlo, fronte), 'evenodd');
+    g.fillStyle = 'rgb(0 0 0 / .38)'; g.fill(anello(orlo, fronte), 'evenodd');
+    g.fillStyle = trama; g.fill(anello(fronte, buco), 'evenodd');
+    const xs = f.fronte.map((a) => a[0]), ys = f.fronte.map((a) => a[1]), x0 = Math.min(...xs), y0 = Math.min(...ys);
+    const ombra = g.createLinearGradient(x0, y0, x0 + (Math.max(...xs) - x0) * .25, Math.max(...ys));
+    ombra.addColorStop(0, 'rgb(11 10 8 / .93)'); ombra.addColorStop(.5, 'rgb(23 20 15 / .72)'); ombra.addColorStop(1, 'rgb(58 50 34 / .12)');
+    g.fillStyle = ombra; g.fill(anello(fronte, buco), 'evenodd');
+    g.lineWidth = .3; g.strokeStyle = 'rgb(236 228 206 / .5)'; g.stroke(fronte);
+    g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(buco); g.globalCompositeOperation = 'source-over';
+  }
+  function tracciaFoglietto(g, p) {
+    const e = p.querySelector('.stato-visita'), st = getComputedStyle(e), w = e.offsetWidth, h = e.offsetHeight, k = g.getTransform().a;
+    g.save(); g.translate(e.offsetLeft + w / 2, e.offsetTop + h / 2); g.rotate((parseFloat(st.rotate) || 0) * Math.PI / 180);
+    g.shadowColor = 'rgb(0 0 0 / .5)'; g.shadowBlur = 10 * k; g.shadowOffsetY = 4 * k; g.fillStyle = '#ece8de'; g.fillRect(-w / 2, -h / 2, w, h);
+    g.shadowColor = 'transparent'; g.fillStyle = st.color; g.font = st.fontSize + ' ' + st.fontFamily; g.textBaseline = 'middle'; g.textAlign = 'center';
+    g.fillText(e.textContent, 0, parseFloat(st.paddingTop) / 2 - parseFloat(st.paddingBottom) / 2);
+    g.rotate(-.05); g.fillStyle = 'rgb(244 238 212 / .5)'; g.fillRect(-29, -h / 2 - 11, 58, 20); g.restore();
+  }
+  function dipingiAtrio(tl, k, esce, rompila) {
+    const { x0, y0, x1, y1, ris } = tl, vw = window.innerWidth, vh = window.innerHeight, Wc = camera.offsetWidth, Hc = camera.offsetHeight;
+    tl.width = Math.ceil((x1 - x0) * ris); tl.height = Math.ceil((y1 - y0) * ris);
+    const g = tl.getContext('2d');
+    g.imageSmoothingQuality = 'high'; g.scale(ris, ris); g.translate(-x0, -y0);
+    g.fillStyle = '#262624'; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    const muro = g.createPattern(fMuro, 'repeat');
+    muro.setTransform(new DOMMatrix().translate(Wc / 2 - .82 * vw, -.32 * vh).scale(1000 / fMuro.naturalWidth));
+    g.fillStyle = muro; g.fillRect(x0, y0, x1 - x0, y1 - y0);
+    g.save(); g.translate(Wc / 2, -.32 * vh + (Hc + .64 * vh) * .48); g.scale(.35 * vw, .3 * vh);
+    const chiaro = g.createRadialGradient(0, 0, 0, 0, 0, 1); chiaro.addColorStop(0, 'rgb(255 248 230 / .07)'); chiaro.addColorStop(1, 'rgb(255 248 230 / 0)');
+    g.fillStyle = chiaro; g.fillRect(-1, -1, 2, 2); g.restore();
+    const filo = camera.querySelector('.filo-rosso');
+    if (filo) {
+      const rc = camera.getBoundingClientRect(), rf = filo.getBoundingClientRect(), linea = new Path2D(), via = filo.querySelector('path'), st = getComputedStyle(via);
+      linea.addPath(new Path2D(via.getAttribute('d')), new DOMMatrix().translate(rf.left - rc.left, rf.top - rc.top).scale(rf.width / 1000, rf.height / 200));
+      g.save(); g.globalAlpha = +getComputedStyle(filo).opacity || .5; g.lineWidth = parseFloat(st.strokeWidth); g.strokeStyle = st.stroke; g.lineCap = g.lineJoin = 'round'; g.stroke(linea); g.restore();
+    }
+    porte.forEach((p, i) => {
+      const f = forma(i), im = p.querySelector('.icona-scritta'), rotta = rotte.includes(sale[i].id);
+      nellaPorta(g, i, f, () => {
+        g.save(); g.globalAlpha = rotta ? .55 : .88; g.shadowColor = 'rgb(0 0 0 / .7)'; g.shadowBlur = 4 * ris; g.shadowOffsetY = ris;
+        g.drawImage(im, 0, 0, f.w, im.offsetHeight); g.restore();
+        if (rotta || (rompila && i === k)) tracciaBreccia(g, i, f);
+      });
+    });
+    porte.forEach((p, i) => { if (rotte.includes(sale[i].id) && !(esce && i === k)) nellaPorta(g, i, forma(i), () => tracciaFoglietto(g, p)); });
+  }
+  let daFare = [];
+  function prepara(k, esce, calma) {
+    const icone = porte.map((p) => p.querySelector('.icona-scritta'));
+    if (![fMuro, fIntonaco, ...icone].every((im) => im.complete && im.naturalWidth)) return false;
+    const chiave = [k, !!esce, rotte.join(), window.innerWidth, window.innerHeight, camera.offsetWidth, camera.offsetHeight, devicePixelRatio].join('|');
+    if (chiave === dipinta) {
+      while (daFare.length) { daFare.shift()(); if (calma) break; }
+      if (daFare.length) pronta = setTimeout(() => prepara(k, esce, true), 40);
+      return true;
+    }
+    dipinta = chiave; chiaveVelo = ''; daFare = [];
+    const { S1 } = zoom(centri[k].w), W = nav.offsetWidth, H = nav.offsetHeight;
+    const d = devicePixelRatio || 1, gia = rotte.includes(sale[k].id);
+    tele.forEach((tl, n) => {
+      const c = { x0: 1e9, y0: 1e9, x1: -1e9, y1: -1e9 }, da = n ? Math.log(VICINO * .97) / Math.log(S1) : 0;
+      for (let q = 0; q <= 1; q += .05) {
+        const p = posa(k, Math.pow(S1, da + (1 - da) * q));
+        c.x0 = Math.min(c.x0, -p.x / p.sc - 2); c.x1 = Math.max(c.x1, (W - p.x) / p.sc + 2);
+        c.y0 = Math.min(c.y0, -p.y / p.sc - 2); c.y1 = Math.max(c.y1, (H - p.y) / p.sc + 2);
+      }
+      const area = (c.x1 - c.x0) * (c.y1 - c.y0);
+      Object.assign(tl, c, { ris: Math.min((n ? S1 : 1) * d, Math.sqrt((n ? 7e6 : 5e6) / area)) });
+      if (n < 2 || !gia) daFare.push(() => dipingiAtrio(tl, k, esce, n === 2));
+    });
+    const f = forma(k), r = f.R * 3.6, [x, y] = f.inCamera([f.cx, f.cy]);
+    velo.ris = tele[1].ris; velo.x0 = x - r; velo.y0 = y - r; velo.width = velo.height = Math.ceil(2 * r * velo.ris);
+    daFare.push(() => tagliaCocci(k, f));
+    return prepara(k, esce, calma);
+  }
+  function tagliaCocci(i, f) {
+    cocci = []; scatola.textContent = '';
+    if (rotte.includes(sale[i].id)) return;
+    const muro = tele[1], ris = muro.ris, centro = f.inCamera([f.cx, f.cy]), orlo = f.intonaco.map(f.inCamera), P = 5;
+    const ox = orlo.map((a) => a[0]), oy = orlo.map((a) => a[1]);
+    f.schegge.forEach(({ u, t, pt }, n) => {
+      const c0 = f.inCamera([pt.reduce((s, a) => s + a[0], 0) / pt.length, pt.reduce((s, a) => s + a[1], 0) / pt.length]);
+      const q = pt.map(f.inCamera).map(([x, y]) => { const l = Math.hypot(x - c0[0], y - c0[1]) || 1; return [x + (x - c0[0]) / l * .5, y + (y - c0[1]) / l * .5]; });
+      const xs = q.map((a) => a[0]), ys = q.map((a) => a[1]);
+      const x0 = Math.max(Math.min(...xs), Math.min(...ox)) - P, y0 = Math.max(Math.min(...ys), Math.min(...oy)) - P;
+      const l = Math.min(Math.max(...xs), Math.max(...ox)) - x0 + P, a = Math.min(Math.max(...ys), Math.max(...oy)) - y0 + P;
+      if (l < 2 * P + 2 || a < 2 * P + 2) return;
+      const [ferma, cade] = [0, 1].map(() => { const c = document.createElement('canvas'); c.width = Math.ceil(l * ris); c.height = Math.ceil(a * ris); return c; });
+      let g = ferma.getContext('2d');
+      g.save(); g.scale(ris, ris); g.translate(-x0, -y0); g.clip(sentiero(q)); g.clip(sentiero(orlo));
+      g.drawImage(muro, muro.x0, muro.y0, muro.width / ris, muro.height / ris); g.restore();
+      g = cade.getContext('2d');
+      g.shadowColor = 'rgb(0 0 0 / .55)'; g.shadowBlur = 4 * ris; g.shadowOffsetY = 1.5 * ris; g.drawImage(ferma, 0, 0);
+      g.shadowColor = 'rgb(226 216 192 / .9)'; g.shadowBlur = 0; g.shadowOffsetY = .45 * ris; g.drawImage(ferma, 0, 0);
+      const el = document.createElement('div'); el.className = 'coccio'; el.append(ferma, cade);
+      Object.assign(el.style, { left: x0 + 'px', top: y0 + 'px', width: l + 'px', height: a + 'px' });
+      scatola.appendChild(el);
+      cocci.push({ el, dx: u * .5, dy: t * .5, R: f.R, giro: (caso(n * 41 + i * 43) - .5) * 100,
+        via: VIA + .01 + fra((i % 2 ? 1.7 - u : u + 1.7) / 3.4) * .15 + caso(n * 47 + i * 53) * .06, dura: .3 });
+    });
+    for (let n = 0; n < 16; n++) {
+      const a = caso(n * 83 + i) * 2 * Math.PI, r = f.R * (.5 + caso(n * 89 + i) * .7), g = 1.2 + caso(n * 97 + i) ** 2 * 4.5;
+      const el = document.createElement('div'); el.className = 'briciola';
+      Object.assign(el.style, { left: centro[0] + r * Math.cos(a) + 'px', top: centro[1] + r * Math.sin(a) + 'px', width: g + 'px', height: g * .8 + 'px',
+        backgroundPosition: -caso(n * 101) * 200 + 'px ' + -caso(n * 103) * 200 + 'px',
+        clipPath: 'polygon(' + [0, 1, 2, 3, 4].map((k) => { const v = (k + caso(n * 7 + k) * .6) * 2 * Math.PI / 5; return (50 + 50 * Math.cos(v)).toFixed(0) + '% ' + (50 + 50 * Math.sin(v)).toFixed(0) + '%'; }).join(',') + ')' });
+      scatola.appendChild(el);
+      cocci.push({ el, dx: Math.cos(a) * 1.6, dy: Math.sin(a), R: f.R, giro: (caso(n * 107) - .5) * 400, via: VIA + .02 + caso(n * 109 + i) * .22, dura: .2 + caso(n * 113) * .1, briciola: true });
+    }
+  }
+  function rompi(b, S1) {
+    const giu = window.innerHeight * .8 / S1;
+    cocci.forEach((k) => {
+      const p = fra((b - k.via) / k.dura), q = p * p;
+      k.el.style.visibility = p >= 1 || (k.briciola && p <= 0) ? 'hidden' : 'inherit';
+      k.el.classList.toggle('cade', p > 0);
+      k.el.style.transform = p <= 0 ? '' : 'translate(' + (k.dx * k.R * .35 * p).toFixed(2) + 'px,' + (q * giu + k.dy * k.R * .12 * p).toFixed(2) + 'px) rotate(' + (k.giro * p).toFixed(1) + 'deg)';
+    });
+  }
+
+  const fuoriCentro = (sala) => {
+    const fila = sala.querySelector('.sala-fogli'), li = fila.querySelector('li:nth-last-child(2)');
+    return li.offsetLeft + li.offsetWidth / 2 - fila.offsetWidth + window.innerWidth / 2;
+  };
+  const riponi = () => [...tele, velo].forEach((tl) => { tl.style.transform = ''; });
+  const riposo = (sala) => { sala.style.removeProperty('--vicino'); sala.style.removeProperty('--sposta'); sala.classList.remove('arriva', 'esce'); };
+  const lontane = (k) => sale.forEach((sala, i) => { if (i !== k) sala.classList.remove('pronta'); });
+  let attesa = false, morbida = null, prima = 0, pronta = 0, entro = 0;
+  function aggiorna(adesso) {
     attesa = false;
     if (!html.classList.contains('moto')) {
-      nav.classList.remove('dentro');
-      ['--s', '--tx', '--ty', '--ox', '--oy'].forEach((v) => nav.style.removeProperty(v));
-      nav.classList.remove('rompe');
+      nav.classList.remove('dentro', 'zoomata', 'rompe'); camera.style.clipPath = ''; chiaveBrecce = '';
+      sale.forEach(riposo); morbida = null;
       return;
     }
     const { H, Z, O, Ou, Zu } = passi();
-    let t = 0, b = 0, k = -1, entra = true;
+    const y = window.scrollY, ora = typeof adesso === 'number' ? adesso : performance.now(), dt = Math.min(60, Math.max(0, ora - prima)); prima = ora;
+    if (morbida === null || Math.abs(y - morbida) > 1.6 * H) morbida = y;
+    else morbida += (y - morbida) * (1 - Math.exp(-dt / 130));
+    if (Math.abs(y - morbida) < .5) morbida = y; else chiedi();
+    const ritardo = y - morbida;
+    let t = 0, b = 0, k = -1, entra = true, dopo = -1;
     sale.forEach((sala, i) => {
-      const r = sala.getBoundingClientRect(), fuori = r.bottom - H;
-      const ti = Math.min(fra((Z - r.top) / Z), fra(1 + fuori / Zu));
-      if (ti > 0) { t = ti; k = i; entra = r.top > -O; b = entra ? fra(-r.top / O) : fra(fuori / Ou); }
+      const r = sala.getBoundingClientRect(), su = r.top + ritardo, fuori = r.bottom + ritardo - H - Zu;
+      const ti = Math.min(fra((Z - su) / Z), fra(1 + fuori / Zu));
+      if (ti > 0) { t = ti; k = i; entra = su > -O; b = entra ? fra(-su / O) : fra(fuori / Ou); }
+      if (dopo < 0 && su > 0) dopo = i;
     });
+    clearTimeout(pronta);
     if (k < 0 || !centri.length) {
-      nav.style.setProperty('--s', 1); nav.style.setProperty('--tx', '0px'); nav.style.setProperty('--ty', '0px');
-      nav.style.setProperty('--buio', 1);
-      nav.classList.remove('dentro', 'rompe');
+      nav.classList.remove('zoomata', 'dentro', 'rompe'); riponi();
+      disegnaBrecce(); sale.forEach(riposo); lontane(-1);
+      dietro.style.transform = ''; dietro.querySelectorAll('.scorcio').forEach((x) => { x.style.opacity = 1; x.style.visibility = ''; });
+      nav.style.setProperty('--luce', 0);
+      const r = nav.getBoundingClientRect();
+      if (centri.length && dopo >= 0 && r.top < H && r.bottom > 0) pronta = setTimeout(() => prepara(dopo, false, true), 60);
       return;
     }
-    const c = centri[k], W = camera.offsetWidth, Hc = camera.offsetHeight;
-    const S = 4.5 * Math.max(window.innerWidth, H) / c.w;
-    const e = lisce(t), sc = Math.pow(S, e), via = (1 - 1 / sc) / (1 - 1 / S);
-    nav.style.setProperty('--ox', c.x + 'px'); nav.style.setProperty('--oy', c.y + 'px');
-    nav.style.setProperty('--s', sc.toFixed(4));
-    nav.style.setProperty('--tx', ((W / 2 - c.x) * via).toFixed(1) + 'px');
-    nav.style.setProperty('--ty', ((Hc / 2 - c.y) * via).toFixed(1) + 'px');
     if (!entra) visita(sale[k].id);
-    const rotta = rotte.includes(sale[k].id);
-    rompi(rotta ? 0 : b);
-    nav.style.setProperty('--buio', rotta ? (1 - lisce(b)).toFixed(3) : 1);
-    nav.classList.toggle('dentro', b >= .999);
-    if (b >= .999) visita(sale[k].id);
+    const rotta = rotte.includes(sale[k].id), prima1 = entra && !rotta, { S1, S2 } = zoom(centri[k].w);
+    if (b >= .999) {
+      nav.classList.remove('rompe'); nav.classList.add('dentro', 'zoomata'); riponi();
+      sale.forEach(riposo);
+      if (!entro) entro = setTimeout(() => { entro = 0; visita(sale[k].id); sale[k].classList.add('pronta'); prepara(k, true, true); }, 350);
+      return;
+    }
+    disegnaBrecce();
+    if (!prepara(k, !entra)) return;
+    const passa = entra ? lisce(fra((b - VARCO) / (1 - VARCO))) : b;
+    const sc = b > 0 ? S1 * Math.pow(S2 / S1, passa) : Math.pow(S1, entra ? t * (2 - t) : t * t);
+    const p = posa(k, sc), buco = prima1 && b >= VIA, vicina = b > 0 || sc > VICINO;
+    nav.classList.remove('dentro'); nav.classList.add('zoomata');
+    nav.classList.toggle('rompe', buco && b < .72);
+    const usa = vicina ? (buco ? 2 : 1) : 0;
+    tele.forEach((tl, n) => { if (n === usa) metti(tl, p, tl.x0, tl.y0, 1 / tl.ris); else tl.style.transform = ''; });
+    if (usa === 1 && prima1) metti(velo, p, velo.x0, velo.y0, 1 / velo.ris); else velo.style.transform = ''; metti(scatola, p, 0, 0, 1); metti(dietro, p, 0, 0, 1);
+    if (buco && b < .72) rompi(b, S1);
+    const corsa = prima1 && b > 0 && !buco ? fra(b / VIA) * 1.15 : 0, chiave = k + '|' + corsa.toFixed(3);
+    if (chiave !== chiaveVelo) {
+      chiaveVelo = chiave;
+      const g = velo.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, velo.width, velo.height);
+      if (corsa) { g.scale(velo.ris, velo.ris); g.translate(-velo.x0, -velo.y0); const f = forma(k); nellaPorta(g, k, f, () => tracciaCrepe(g, f, corsa, fra((corsa - .85) * 2.6) * .75)); }
+    }
+    const g = 1 - (1 - passa) * (1 - passa), lontana = b > 0 ? Math.pow(LONTANO, 1 - g) : LONTANO * sc / S1;
+    nav.style.setProperty('--luce', entra ? (b > 0 ? (1 - passa).toFixed(3) : 0) : (b > 0 ? 1 - passa : t).toFixed(3));
+    nav.style.setProperty('--luce-dove', p.dx.toFixed(1) + 'px ' + p.dy.toFixed(1) + 'px');
+    sale.forEach((sala, i) => {
+      if (i !== k || (entra && b <= 0)) return riposo(sala);
+      sala.classList.toggle('arriva', entra); sala.classList.toggle('esce', !entra);
+      sala.style.setProperty('--vicino', lontana.toFixed(4));
+      sala.style.setProperty('--sposta', entra ? '0px' : (p.dx - fuoriCentro(sala) * lontana * (b > 0 ? 1 - g : 1)).toFixed(1) + 'px ' + p.dy.toFixed(1) + 'px');
+    });
+    dietro.querySelectorAll('.scorcio').forEach((x) => {
+      const o = +x.dataset.sala !== k ? 1 : entra ? 1 - fra(b / VARCO) : 1 - fra((t - .15) / .45);
+      x.style.opacity = o.toFixed(3); x.style.visibility = o > 0 ? '' : 'hidden';
+    });
   }
   const chiedi = () => { if (!attesa) { attesa = true; requestAnimationFrame(aggiorna); } };
   window.addEventListener('scroll', chiedi, { passive: true });
-  window.addEventListener('resize', () => { misuraPorte(); disegnaBrecce(); misureCocci = ''; chiedi(); });
+  window.addEventListener('resize', () => { misuraPagine(); misuraPorte(); disegnaBrecce(); dipinta = ''; chiedi(); });
+  [fMuro, fIntonaco].forEach((im) => im.addEventListener('load', chiedi));
   if (casella) casella.addEventListener('change', chiedi);
   ridotto.addEventListener('change', chiedi);
-  window.addEventListener('load', () => { misuraPorte(); disegnaBrecce(); chiedi(); });
+  window.addEventListener('load', () => {
+    misuraPorte(); disegnaBrecce(); chiedi();
+    sale.forEach((s) => [...s.querySelectorAll('.sala-fogli .pezzo img')].slice(0, 3).forEach((im) => { im.loading = 'eager'; }));
+  });
+  misuraPagine(); if (document.fonts) document.fonts.ready.then(misuraPagine);
   misuraPorte(); disegnaBrecce(); aggiorna();
 
   const dentroSala = (sala) => window.scrollY + sala.getBoundingClientRect().top + passi().O + 2;
@@ -268,19 +512,8 @@
     const { Z } = passi(), sala = sale[i];
     const inizio = window.scrollY + sala.getBoundingClientRect().top - Z;
     if (Math.abs(window.scrollY - inizio) > 4) window.scrollTo({ top: inizio, behavior: 'instant' });
-    scorri(dentroSala(sala), 2400);
+    scorri(dentroSala(sala), 3200);
   }));
-  sale.forEach((sala) => {
-    const righe = sala.querySelector('.trascrizioni'), titolo = righe && righe.querySelector('summary');
-    if (titolo) titolo.addEventListener('click', (ev) => {
-      if (!html.classList.contains('moto')) return;
-      ev.preventDefault();
-      const prima = titolo.getBoundingClientRect().top;
-      righe.open = !righe.open;
-      if (righe.open) window.scrollBy({ top: titolo.getBoundingClientRect().top - prima, behavior: 'instant' });
-      else window.scrollBy({ top: sala.querySelector('.sala-dopo').getBoundingClientRect().top - window.innerHeight * .5, behavior: 'instant' });
-    });
-  });
   if (/^#sala-\d$/.test(location.hash) && html.classList.contains('moto')) {
     const sala = document.getElementById(location.hash.slice(1));
     if (sala) requestAnimationFrame(() => window.scrollTo({ top: dentroSala(sala), behavior: 'instant' }));
@@ -418,15 +651,16 @@
   });
 
   document.querySelectorAll('.sala-scorrimento').forEach((scorr) => {
-    const voci = [...scorr.querySelectorAll('.foglio-btn')];
-    voci.forEach((btn, i) => {
+    const voci = [...scorr.querySelectorAll('.foglio-btn, .fine-fila button')];
+    voci.forEach((btn) => {
       btn.addEventListener('focus', () => {
         if (!html.classList.contains('moto')) return;
         const r = scorr.getBoundingClientRect();
         const inizio = window.scrollY + r.top;
-        const corsa = scorr.offsetHeight - window.innerHeight;
-        const frazione = voci.length > 1 ? i / (voci.length - 1) : 0;
-        window.scrollTo({ top: inizio + corsa * frazione, behavior: 'instant' });
+        const da = passi().O + 2, a = scorr.offsetHeight - window.innerHeight * 2.8;
+        const li = btn.closest('li'), fila = li.parentElement, W = window.innerWidth;
+        const frazione = fra((li.offsetLeft - fila.offsetLeft + li.offsetWidth / 2 - W / 2) / (fila.offsetWidth - W));
+        window.scrollTo({ top: inizio + da + (a - da) * frazione, behavior: 'instant' });
       });
     });
   });
